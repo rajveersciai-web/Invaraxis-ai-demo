@@ -17,26 +17,26 @@ def test_health_check():
 
 def test_tenant_query_retrieval():
     response = client.post("/v1/retrieve", json={
-        "tenant_id": "lever_core",
+        "tenant_id": "invaraxis_core",
         "query": "Aryan Blourchian Raytheon OCR provenance"
     })
     assert response.status_code == 200
     data = response.json()
-    assert data["resolved_tenant"] == "lever_core"
+    assert data["resolved_tenant"] == "invaraxis_core"
     assert "synthesized_answer" in data
     assert len(data["citations"]) > 0
     assert 0.0 <= data["semantic_score"] <= 1.0
 
 def test_tenant_isolation():
-    # Query for lever_core
+    # Query for invaraxis_core
     resp_lever = client.post("/v1/retrieve", json={
-        "tenant_id": "lever_core",
+        "tenant_id": "invaraxis_core",
         "query": "Founder Aryan Blourchian"
     })
     assert resp_lever.status_code == 200
     data_lever = resp_lever.json()
     for cite in data_lever["citations"]:
-        # Verify citations pertain to lever_core chunks, not optic_kernel physics
+        # Verify citations pertain to invaraxis_core chunks, not optic_kernel physics
         assert "Deterministic Physics-Aware Constraint Kernel" not in cite["content"]
 
     # Query for optic_kernel
@@ -52,28 +52,28 @@ def test_tenant_isolation():
 def test_pydantic_validation_error():
     # Missing query should fail validation (HTTP 422)
     response = client.post("/v1/retrieve", json={
-        "tenant_id": "lever_core"
+        "tenant_id": "invaraxis_core"
     })
     assert response.status_code == 422
 
 def test_tenant_auto_fallback():
-    # If tenant_id is omitted or empty, defaults to lever_core
+    # If tenant_id is omitted or empty, defaults to invaraxis_core
     response = client.post("/v1/retrieve", json={
         "query": "ITAR isolation"
     })
     assert response.status_code == 200
     data = response.json()
-    assert data["resolved_tenant"] == "lever_core"
+    assert data["resolved_tenant"] == "invaraxis_core"
 
 def test_vague_query_rewrite_retry_and_tenant_isolation():
     # Send a vague/indirect query that initial scoring (<0.25) will fail, triggering rewrite retry
     response = client.post("/v1/retrieve", json={
-        "tenant_id": "lever_core",
+        "tenant_id": "invaraxis_core",
         "query": "vague_indirect_test_query_xyz"
     })
     assert response.status_code == 200
     data = response.json()
-    assert data["resolved_tenant"] == "lever_core"
+    assert data["resolved_tenant"] == "invaraxis_core"
     assert data["query_rewritten"] is True
     assert data["rewritten_query"] is not None
     assert len(data["citations"]) > 0
