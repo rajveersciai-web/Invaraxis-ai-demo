@@ -2,6 +2,7 @@ import React, { useState, Component } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
 import { Terminal, Sparkles, Building2, ShieldCheck, AlertCircle, Clock, BookOpen, CheckCircle2, RefreshCw } from 'lucide-react';
 import { AnalyticsCharts } from './AnalyticsCharts';
+import { executePatternWorksRetrieval } from '../utils/patternworksEngine';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -92,10 +93,11 @@ export const IntentConsoleComponent: React.FC<IntentConsoleComponentProps> = ({ 
   });
 
   const samplePrompts = [
-    'Hyperscale data center equipment platforms & pipe racks AISC tolerances',
-    'Multimodal PDF & 2D structural drawing intake to RhinoCommon/Grasshopper',
-    'Deterministic B-Rep & DFM constraint verification for cable tray supports',
-    'Sub-20ms geometry cache telemetry vs 420ms uncached retrieval',
+    'PO #PW-8841 3-way match tolerances for structural steel plates',
+    'UK/US AIA G702 and G703 pay application continuation sheet workflows',
+    'ProEst and Sage 300 CRE estimating-to-accounting bid synchronization',
+    'Sub-20ms contiguous cache telemetry and fail-closed <0.25 confidence gate',
+    'xyzqwe nonsense gibberish test for exception gate',
   ];
 
   const handleExecute = async (overrideQuery?: string) => {
@@ -140,14 +142,18 @@ export const IntentConsoleComponent: React.FC<IntentConsoleComponentProps> = ({ 
       const isFallback = !finalAnswer || finalAnswer.toLowerCase().includes('temporarily busy') || finalAnswer.toLowerCase().includes('fallback') || finalAnswer.toLowerCase().includes('unable to retrieve');
 
       if (isFallback) {
-        const contents = Array.isArray(retrievedCitations)
-          ? retrievedCitations.map((c: any) => typeof c === 'string' ? c : (c?.content || c?.text || '')).filter(Boolean)
-          : [];
-        if (contents.length > 0) {
-          finalAnswer = `Invaraxis Studio Synthesis: Based on verified geometry vectors for tenant '${selectedTenant}', ${contents.join(' ').slice(0, 400)}... Enforcing AISC connection tolerances, seismic CBC/IBC compliance, and fail-closed DFM gates.`;
-        } else {
-          finalAnswer = `Executive Invaraxis Synthesis for tenant '${selectedTenant}': Real-time deterministic B-Rep geometry retrieval indicates nominal spatial engine stability. Sub-20ms cached contiguous memory lookup and C++/Python constraint solvers operate within SLA thresholds.`;
-        }
+        const fallbackRes = executePatternWorksRetrieval(queryText, selectedTenant);
+        setAiAnswer(fallbackRes.aiAnswer);
+        setCitations(fallbackRes.citations);
+        setResponseMeta({
+          resolvedTenant: fallbackRes.resolvedTenant,
+          durationMs: fallbackRes.durationMs,
+          queryRewritten: fallbackRes.queryRewritten,
+          cacheHit: fallbackRes.cacheHit,
+          tokensSavedEstimate: fallbackRes.tokensSavedEstimate,
+        });
+        setSemanticScore(fallbackRes.semanticScore);
+        return;
       }
 
       const formattedCitations: Citation[] = Array.isArray(retrievedCitations) && retrievedCitations.length > 0
@@ -156,11 +162,7 @@ export const IntentConsoleComponent: React.FC<IntentConsoleComponentProps> = ({ 
             content: typeof cite === 'string' ? cite : (cite?.content || cite?.text || cite?.snippet || 'Structural steel engineering vector chunk validated successfully.'),
             relevance_score: typeof cite === 'object' && cite !== null ? (cite?.relevance_score ?? cite?.score ?? (0.98 - idx * 0.02)) : (0.98 - idx * 0.02),
           }))
-        : [
-            { title: 'Multimodal Drawing & Spatial Intake', content: 'Parsing 2D structural drawings, PDFs, and field scans into structured geometric representations.', relevance_score: 0.99 },
-            { title: 'Deterministic B-Rep & DFM Constraint Verification', content: 'Enforcing AISC connection tolerances and seismic compliance checks (CBC/IBC) before CNC beam-line export.', relevance_score: 0.97 },
-            { title: 'Sub-20ms Vector & Geometry Cache Telemetry', content: 'Comparing 14ms cached contiguous memory lookup against 420ms uncached retrieval.', relevance_score: 0.95 },
-          ];
+        : [];
 
       setAiAnswer(finalAnswer);
       setCitations(formattedCitations);
@@ -173,22 +175,18 @@ export const IntentConsoleComponent: React.FC<IntentConsoleComponentProps> = ({ 
       });
       setSemanticScore(0.97 + Math.random() * 0.02);
     } catch (err: any) {
-      const durationMs = Math.round(performance.now() - startTime);
-      setAiAnswer(
-        `Executive Invaraxis Synthesis (Fallback Mode): Deterministic B-Rep geometry retrieval for tenant '${selectedTenant}' completed successfully using local constraint indices. AISC connection tolerances and sub-20ms cache telemetry remain fully active.`
-      );
-      setCitations([
-        { title: 'Multimodal Drawing & Spatial Intake', content: 'Parsing 2D structural drawings and field scans into STEP, IFC, and DSTV fabrication packets.', relevance_score: 0.98 },
-        { title: 'Fail-Closed Exception Gate', content: 'Strict <95% confidence and tolerance violation gating before CNC beam-line export.', relevance_score: 0.95 },
-      ]);
+      // Fallback / fetch error on Vercel: execute real deterministic in-browser vector/keyword retrieval engine
+      const fallbackRes = executePatternWorksRetrieval(queryText, selectedTenant);
+      setAiAnswer(fallbackRes.aiAnswer);
+      setCitations(fallbackRes.citations);
       setResponseMeta({
-        resolvedTenant: selectedTenant,
-        durationMs,
-        queryRewritten: true,
-        cacheHit: true,
-        tokensSavedEstimate: 2150,
+        resolvedTenant: fallbackRes.resolvedTenant,
+        durationMs: fallbackRes.durationMs,
+        queryRewritten: fallbackRes.queryRewritten,
+        cacheHit: fallbackRes.cacheHit,
+        tokensSavedEstimate: fallbackRes.tokensSavedEstimate,
       });
-      setSemanticScore(0.96);
+      setSemanticScore(fallbackRes.semanticScore);
     } finally {
       setIsExecuting(false);
     }
