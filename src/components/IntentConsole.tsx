@@ -93,11 +93,10 @@ export const IntentConsoleComponent: React.FC<IntentConsoleComponentProps> = ({ 
   });
 
   const samplePrompts = [
-    'PO #PW-8841 3-way match tolerances for structural steel plates',
-    'UK/US AIA G702 and G703 pay application continuation sheet workflows',
-    'ProEst and Sage 300 CRE estimating-to-accounting bid synchronization',
-    'Sub-20ms contiguous cache telemetry and fail-closed <0.25 confidence gate',
-    'xyzqwe nonsense gibberish test for exception gate',
+    'B-Rep solid modeling & RhinoCommon/Grasshopper 2D-to-3D structural steel extraction',
+    'AISC connection tolerances & moment frame bolted flange plate verification',
+    'Secondary steel & cable tray DFM clash detection & bracket load paths',
+    'Sub-20ms spatial vector cache telemetry & fail-closed <0.25 confidence gate',
   ];
 
   const handleExecute = async (overrideQuery?: string) => {
